@@ -3,6 +3,10 @@
 Generated from git history on 2026-09-15. `git log` stays the source
 of truth; this file is the readable summary.
 
+## v0.3.2 — 2026-12-01
+
+- Bump `github.com/openpak/rewards-emit` to `v0.3.0` (`openpak/prds#70`): with `REWARDS_EMIT_DATABASE_URL` set, undelivered reward events persist in Postgres (`emit` schema) across restarts.
+
 ## v0.3.1 — 2026-11-04
 
 - Per-account game settings (`GetAllSettings` / `ConfigureSettings`) live in Postgres (`fg_settings`, same `FALL_GUYS_DATABASE_URL`) instead of process memory; with no database they are refused. Account erasure deletes them with the account map rows. Restart test in `internal/store`.
