@@ -6,6 +6,8 @@ import (
 	"io"
 	"net"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -68,6 +70,11 @@ func wsRecv(t *testing.T, r *bufio.Reader) []byte {
 
 func TestGatewayAuthentication(t *testing.T) {
 	s, _ := testServer(t)
+	sdir := t.TempDir()
+	schemaStr := strings.ReplaceAll(`{"Catapult.Protocol.Message":{"m":[[1,"Headers","System.Collections.Generic.List~1<Catapult.Protocol.MessageHeader>"]],"sub":{"37525":"Catapult.Protocol.Result~1<Catapult.Services.Gateway.Protocol.Client.AuthenticationResponse>","45900":"Catapult.Protocol.Message~1<Catapult.Services.Gateway.Protocol.Client.AuthenticationRequest>"}},"Catapult.Protocol.Message~1":{"base":"Catapult.Protocol.Message","m":[[1,"Body","!T"]]},"Catapult.Protocol.Result~1":{"base":"Catapult.Protocol.Message","m":[[1,"Body","!T"],[2,"Error","Catapult.Protocol.Internal.ErrorDescription"]]},"Catapult.Protocol.MessageHeader":{"sub":{"58012":"Catapult.Protocol.Headers.OperationHeader"}},"Catapult.Protocol.Headers.OperationHeader":{"base":"Catapult.Protocol.MessageHeader","m":[[1,"RequestId","System.Guid"],[2,"Type","Catapult.Protocol.Headers.OperationType"]]},"Catapult.Protocol.Internal.ErrorDescription":{"m":[[1,"StatusCode","ushort"],[2,"ErrorString","string"]]},"Catapult.Services.Gateway.Protocol.Client.AuthenticationRequest":{"m":[[1,"Token","string"],[2,"ContentEtag","string"],[3,"ProtocolVersion","string"],[4,"ContinueSession","bool"]]},"Catapult.Services.Gateway.Protocol.Client.AuthenticationResponse":{"m":[[1,"UserId","string"]]}}`, "~", "`")
+	_ = os.WriteFile(filepath.Join(sdir, "schema.json"), []byte(schemaStr), 0o600)
+	_ = os.WriteFile(filepath.Join(sdir, "rpc.json"), []byte(`{"Catapult.Services.Gateway.Protocol.Client.AuthenticationRequest":"Catapult.Services.Gateway.Protocol.Client.AuthenticationResponse"}`), 0o600)
+	t.Setenv("FALL_GUYS_SCHEMA_DIR", sdir)
 	var err error
 	if s.schema, err = catapult.LoadSchema(); err != nil {
 		t.Fatal(err)

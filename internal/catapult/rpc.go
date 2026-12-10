@@ -1,20 +1,19 @@
 package catapult
 
 import (
-	_ "embed"
 	"encoding/json"
+	"os"
+	"path/filepath"
 )
 
-// rpc.json: each request type the client sends and the reply type it waits for ("" for a
-// one-way message), from the generic instantiations of its request sender.
-//
-//go:embed rpc.json
-var rpcJSON []byte
-
-// Replies maps a request body type to its reply body type.
+// Replies maps a request body type to its reply body type, read from FALL_GUYS_SCHEMA_DIR/rpc.json.
 func Replies() (map[string]string, error) {
+	b, err := os.ReadFile(filepath.Join(schemaDir(), "rpc.json"))
+	if err != nil {
+		return nil, err
+	}
 	m := map[string]string{}
-	return m, json.Unmarshal(rpcJSON, &m)
+	return m, json.Unmarshal(b, &m)
 }
 
 // Message type names.

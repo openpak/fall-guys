@@ -6,6 +6,7 @@ import (
 )
 
 func TestMessageRoundTrip(t *testing.T) {
+	writeSyntheticSchemaDir(t)
 	s, err := LoadSchema()
 	if err != nil {
 		t.Fatal(err)

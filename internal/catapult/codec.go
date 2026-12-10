@@ -1,18 +1,23 @@
 package catapult
 
 import (
-	_ "embed"
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"math"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 )
 
-//go:embed schema.json
-var schemaJSON []byte
+func schemaDir() string {
+	if d := strings.TrimSpace(os.Getenv("FALL_GUYS_SCHEMA_DIR")); d != "" {
+		return d
+	}
+	return "/data/catapult"
+}
 
 type typeDef struct {
 	Enum []string          `json:"enum"`
@@ -34,8 +39,12 @@ type Schema struct {
 }
 
 func LoadSchema() (*Schema, error) {
+	b, err := os.ReadFile(filepath.Join(schemaDir(), "schema.json"))
+	if err != nil {
+		return nil, err
+	}
 	s := &Schema{subOf: map[string]map[string]int{}}
-	if err := json.Unmarshal(schemaJSON, &s.types); err != nil {
+	if err := json.Unmarshal(b, &s.types); err != nil {
 		return nil, err
 	}
 	for base, t := range s.types {
