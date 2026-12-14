@@ -10,7 +10,6 @@
 package main
 
 import (
-	"context"
 	"log"
 	"net/http"
 	"os"
@@ -24,6 +23,8 @@ import (
 )
 
 func main() {
+	listeners := newHTTPGroup()
+	defer listeners.stop()
 	addr := envOr("CATAPULT_ADDR", ":23530")
 	s := &server{
 		keys:   newKeySet(envOr("EOSD_JWKS_URL", "http://127.0.0.1:22620/auth/v1/oauth/jwks")),
@@ -52,7 +53,7 @@ func main() {
 	}
 	s.baas = newBaasMap()
 	s.wallet = emit.Wallet{Profile: emit.Profile{Game: "fall-guys", Namespace: "switch", Inventory: true, Currency: "Kudos"}, URL: os.Getenv("REWARDS_EVENTS_URL"), Key: os.Getenv("REWARDS_EVENTS_KEY")}
-	s.baas.startStore(context.Background(), os.Getenv("FALL_GUYS_DATABASE_URL"))
+	s.baas.startStore(listeners.ctx, os.Getenv("FALL_GUYS_DATABASE_URL"))
 	s.links = newLinksFromEnv()
 	s.serveErase()
 	h := http.NewServeMux()
@@ -61,7 +62,8 @@ func main() {
 	h.Handle("/", s)
 	srv := &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("[catapult] listening on %s", addr)
-	log.Fatal(srv.ListenAndServe())
+	listeners.listen(srv)
+	listeners.wait()
 }
 
 func envOr(k, def string) string {

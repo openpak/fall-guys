@@ -18,8 +18,10 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"os/signal"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"openpak/fall-guys/internal/hazel"
@@ -43,9 +45,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	startRewards(context.Background(), s, d, os.Getenv("FALL_GUYS_DATABASE_URL"))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	startRewards(ctx, s, d, os.Getenv("FALL_GUYS_DATABASE_URL"))
 	log.Printf("[round] listening on udp %s, round %s", l.Addr(), level.RoundID)
-	select {}
+	<-ctx.Done()
+	if err := l.Close(); err != nil {
+		log.Printf("closing round listener: %v", err)
+	}
 }
 
 // adapter turns hazel events into round calls.

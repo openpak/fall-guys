@@ -3,6 +3,10 @@
 Generated from git history on 2026-09-15. `git log` stays the source
 of truth; this file is the readable summary.
 
+## v0.4.1 — 2026-12-14
+
+- Handle termination during service restarts. The HTTP frontend drains requests and the round server closes its UDP transport on termination.
+
 ## v0.3.2 — 2026-12-01
 
 - Bump `github.com/openpak/rewards-emit` to `v0.3.0` (`openpak/prds#70`): with `REWARDS_EMIT_DATABASE_URL` set, undelivered reward events persist in Postgres (`emit` schema) across restarts.
