@@ -18,12 +18,15 @@ import (
 	"strings"
 	"time"
 
+	emit "github.com/openpak/rewards-emit"
+
 	"openpak/fall-guys/internal/catapult"
 )
 
 const sessionTTL = 12 * time.Hour
 
 type server struct {
+	wallet     emit.Wallet
 	keys       *keySet
 	secret     []byte
 	contentURL string

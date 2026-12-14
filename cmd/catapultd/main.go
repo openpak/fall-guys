@@ -17,6 +17,8 @@ import (
 	"strconv"
 	"time"
 
+	emit "github.com/openpak/rewards-emit"
+
 	"openpak/fall-guys/internal/catapult"
 	"openpak/fall-guys/internal/cms"
 )
@@ -49,6 +51,7 @@ func main() {
 		log.Fatal("CATAPULT_SECRET is required (signs session tokens)")
 	}
 	s.baas = newBaasMap()
+	s.wallet = emit.Wallet{Profile: emit.Profile{Game: "fall-guys", Namespace: "switch", Inventory: true, Currency: "Kudos"}, URL: os.Getenv("REWARDS_EVENTS_URL"), Key: os.Getenv("REWARDS_EVENTS_KEY")}
 	s.baas.startStore(context.Background(), os.Getenv("FALL_GUYS_DATABASE_URL"))
 	s.links = newLinksFromEnv()
 	s.serveErase()

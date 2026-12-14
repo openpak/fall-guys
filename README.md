@@ -39,3 +39,12 @@ Live compatibility status: [openpak.org/titles#t-21](https://openpak.org/titles#
 ## Licence
 
 AGPL-3.0-only. See [LICENSE](LICENSE).
+
+## Shared Rewards balance
+
+With REWARDS_EVENTS_URL and REWARDS_EVENTS_KEY set, catapultd resolves the
+authenticated session through the EOS account map and reads Rewards for each
+GetWalletQuery. One point maps to one Kudo. Missing links, disabled integration
+and lookup failures return zero. The display caps at the signed 32-bit limit.
+This read-only integration leaves outfits, premium currencies and purchases
+unchanged. The OpenPak website remains the place to redeem points.

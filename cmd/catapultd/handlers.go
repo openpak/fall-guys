@@ -6,6 +6,8 @@ package main
 import (
 	"context"
 	"errors"
+	"math"
+	"time"
 
 	"openpak/fall-guys/internal/store"
 )
@@ -95,8 +97,20 @@ func configureSettings(g *gwSession, body map[string]any) (map[string]any, error
 	return map[string]any{"Values": v}, nil
 }
 
-// getWallet: everything in the store is owned, so currency only needs to look plausible.
-func getWallet(_ *gwSession, _ map[string]any) (map[string]any, error) {
-	return map[string]any{"Kudos": int64(99999), "Crowns": int64(0), "CrownShards": int64(0),
+// The native WalletDto stores Kudos in a signed 32-bit field. Requests never
+// select an account or initiate a purchase. Leave premium currencies alone.
+func getWallet(g *gwSession, _ map[string]any) (map[string]any, error) {
+	var kudos int64
+	if account := g.acct(); account != "" && g.s.baas != nil && g.s.wallet.Key != "" && g.s.wallet.URL != "" {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		if sub := g.s.baas.baas(ctx, account); sub != "" {
+			snap, err := g.s.wallet.InventoryFor(ctx, sub, "")
+			if err == nil && snap.Account != "" && snap.Balance > 0 {
+				kudos = min(snap.Balance, int64(math.MaxInt32))
+			}
+		}
+	}
+	return map[string]any{"Kudos": kudos, "Crowns": int64(0), "CrownShards": int64(0),
 		"GemsPurchased": int64(0), "GemsGranted": int64(0), "CurrencyAmounts": map[string]any{}}, nil
 }
