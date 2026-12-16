@@ -140,11 +140,20 @@ func bundle(owner string, it emit.Ref) dto {
 	return dto{"Id": bundleID(owner, it), "CategoryName": "OpenPak Rewards", "Stock": int64(1), "PaymentOptions": []any{payment}, "Reward": dto{"Items": []any{cosmeticItem(it)}}}
 }
 
+type bundleBuilder func(string, emit.Ref) dto
+
 func getStore(g *gwSession, body dto) (dto, error) {
-	id := g.s.pointsStore
-	if id == "" || body["StoreId"] != id {
+	if g.s.pointsStore == "" || body["StoreId"] != g.s.pointsStore {
 		return dto{}, nil
 	}
+	offers, err := listOffers(g, bundle)
+	if err != nil || offers == nil {
+		return dto{}, err
+	}
+	return dto{"Id": g.s.pointsStore, "Sections": []any{dto{"Id": rewardsSection, "Name": "OpenPak Rewards", "Bundles": offers}}}, nil
+}
+
+func listOffers(g *gwSession, build bundleBuilder) ([]any, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
 	defer cancel()
 	sub, err := g.walletSubject(ctx)
@@ -156,15 +165,15 @@ func getStore(g *gwSession, body dto) (dto, error) {
 		return nil, err
 	}
 	if snap.Account == "" {
-		return dto{}, nil
+		return nil, nil
 	}
-	var offers []any
+	offers := []any{}
 	for _, it := range snap.Items {
 		if g.s.sellable(it) && !it.Owned {
-			offers = append(offers, bundle(snap.Account, it))
+			offers = append(offers, build(snap.Account, it))
 		}
 	}
-	return dto{"Id": id, "Sections": []any{dto{"Id": rewardsSection, "Name": "OpenPak Rewards", "Bundles": offers}}}, nil
+	return offers, nil
 }
 
 func purchaseBundle(g *gwSession, body dto) (dto, error) {
@@ -174,6 +183,10 @@ func purchaseBundle(g *gwSession, body dto) (dto, error) {
 		return nil, errors.New("unsupported payment")
 	}
 	line, _ := lines[0].(dto)
+	return redeemBundle(g, payment["StoreBundleId"], line, bundle)
+}
+
+func redeemBundle(g *gwSession, quote any, line dto, build bundleBuilder) (dto, error) {
 	if line["ItemId"] != "kudos" {
 		return nil, errors.New("only Kudos are supported")
 	}
@@ -192,7 +205,7 @@ func purchaseBundle(g *gwSession, body dto) (dto, error) {
 	}
 	for _, it := range snap.Items {
 		id := bundleID(snap.Account, it)
-		if !g.s.sellable(it) || payment["StoreBundleId"] != id || line["Quantity"] != int64(it.Price) {
+		if !g.s.sellable(it) || quote != id || line["Quantity"] != int64(it.Price) {
 			continue
 		}
 		if !it.Owned {
@@ -206,7 +219,7 @@ func purchaseBundle(g *gwSession, body dto) (dto, error) {
 		}
 		change := dto{"Item": cosmeticItem(it), "DesiredQty": int64(1), "GivenQty": int64(1), "QtyAfterChange": int64(1)}
 		added := dto{"ContentId": it.GameRef, "ContentType": slots[it.Slot].table, "Changes": []any{change}}
-		return dto{"Items": []any{added}, "PurchasedBundles": []any{bundle(snap.Account, it)}}, nil
+		return dto{"Items": []any{added}, "PurchasedBundles": []any{build(snap.Account, it)}}, nil
 	}
 	return nil, errors.New("offer unavailable or price changed")
 }
@@ -221,6 +234,46 @@ func requiresConfirmation(name string) bool {
 	return false
 }
 
-func unsupportedPurchase(*gwSession, dto) (dto, error) {
-	return nil, errors.New("unsupported payment")
+const symphony = storeProtocol + "Dtos.Symphony."
+const rewardsFront = "openpak_cosmetics"
+
+func symphonyBundle(owner string, it emit.Ref) dto {
+	id := bundleID(owner, it)
+	return dto{
+		"$type": symphony + "DefaultBundleDto", "BundleId": id, "BundleSlotId": id,
+		"CategoryName": "OpenPak Rewards", "Stock": int64(1), "HasStock": true,
+		"TargetingResult": dto{"IsTargetMet": true},
+		"PurchaseOption": dto{"$type": symphony + "PurchaseDtos.ItemPurchaseDto", "PurchaseQuantity": int64(1),
+			"Item": dto{"Type": "currencies", "Id": "kudos", "Quantity": int64(it.Price)}},
+		"Cosmetics": []any{cosmeticItem(it)},
+	}
+}
+
+func getSymphonyStores(g *gwSession, _ dto) (dto, error) {
+	if g.s.pointsStore == "" {
+		return dto{}, nil
+	}
+	offers, err := listOffers(g, symphonyBundle)
+	if err != nil || len(offers) == 0 {
+		return dto{}, err
+	}
+	target := dto{"IsTargetMet": true}
+	for i, b := range offers {
+		b.(dto)["Index"] = int64(i)
+	}
+	sections := []any{dto{"Id": rewardsSection, "Bundles": offers, "TargetingResult": target}}
+	front := dto{"Id": rewardsFront, "Sections": sections, "TargetingResult": target}
+	return dto{"Stores": []any{dto{"Id": g.s.pointsStore, "Storefronts": []any{front}, "TargetingResult": target}}}, nil
+}
+
+func purchaseSymphony(g *gwSession, body dto) (dto, error) {
+	p, _ := body["Payment"].(dto)
+	id, _ := p["BundleId"].(string)
+	if p["$type"] != storeProtocol+"Commands.Purchase.SymphonyItemPaymentOption" || g.s.pointsStore == "" ||
+		p["StoreId"] != g.s.pointsStore || p["StorefrontId"] != rewardsFront || p["SectionId"] != rewardsSection ||
+		id == "" || p["BundleSlotId"] != id {
+		return nil, errors.New("unsupported payment")
+	}
+	line, _ := p["Line"].(dto)
+	return redeemBundle(g, id, line, symphonyBundle)
 }

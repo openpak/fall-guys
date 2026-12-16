@@ -50,7 +50,7 @@ out and never count.
 | `FALL_GUYS_DATABASE_URL` | both | Postgres (`postgres://fall_guys:...@openpak-postgres:5432/fall_guys?sslmode=disable`): `fg_accounts` (account -> BAAS id) and `fg_session_clock`. Pool of 2. Down: runs on memory, ERROR log, retried every 30 s. Unset: memory only (development) |
 | `EOS_INTERNAL_URL`, `EOS_INTERNAL_KEY` | `catapultd` | eosd health listener (`http://openpak-eos:22621`) and its internal key (eos >= v0.5.0) |
 | `REWARDS_EVENTS_URL`, `REWARDS_EVENTS_KEY` | both | rewards (bridge `http://openpak-rewards:20180`); unset: no events or wallet |
-| `FALL_GUYS_REWARDS_STORE` | `catapultd` | Classic store ID. Leave unset to disable shop and loadout integration. |
+| `FALL_GUYS_REWARDS_STORE` | `catapultd` | Store ID for classic and Symphony offers. Leave unset to disable shop and loadout integration. |
 | `REWARDS_SESSION_MIN` | `roundd` | optional, default 3m |
 
 Keep the store disabled until the target build reaches the gateway and the
@@ -77,9 +77,12 @@ Check the service logs before retrying interrupted writes.
 ## Testing the Switch gateway
 
 The 11.6.1 client opens a separate TLS connection after the content download.
-In Harbor the gateway connection closed immediately after the TLS server
-flight. A diagnostic using a publicly trusted OpenPak host completed TLS.
-No game session was established on that diagnostic host.
+Harbor completed authentication and requested the wallet and Symphony
+stores with the dedicated public hostname and the override below.
+Use full-width message and header subtype tags from the matching build.
+Check for collisions before exporting the schema. Every nonempty RPC
+response type needs a matching Result subtype. Truncated tags prevent
+authentication or leave the client waiting on a missing response.
 
 For an isolated test, serve only GET WebSocket upgrades for /ws and /mms on
 fg-gateway.openpak.org with a publicly trusted TLS certificate, forwarding

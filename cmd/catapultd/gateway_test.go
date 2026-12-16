@@ -71,7 +71,7 @@ func wsRecv(t *testing.T, r *bufio.Reader) []byte {
 func TestGatewayAuthentication(t *testing.T) {
 	s, _ := testServer(t)
 	sdir := t.TempDir()
-	schemaStr := strings.ReplaceAll(`{"Catapult.Protocol.Message":{"m":[[1,"Headers","System.Collections.Generic.List~1<Catapult.Protocol.MessageHeader>"]],"sub":{"37525":"Catapult.Protocol.Result~1<Catapult.Services.Gateway.Protocol.Client.AuthenticationResponse>","45900":"Catapult.Protocol.Message~1<Catapult.Services.Gateway.Protocol.Client.AuthenticationRequest>"}},"Catapult.Protocol.Message~1":{"base":"Catapult.Protocol.Message","m":[[1,"Body","!T"]]},"Catapult.Protocol.Result~1":{"base":"Catapult.Protocol.Message","m":[[1,"Body","!T"],[2,"Error","Catapult.Protocol.Internal.ErrorDescription"]]},"Catapult.Protocol.MessageHeader":{"sub":{"58012":"Catapult.Protocol.Headers.OperationHeader"}},"Catapult.Protocol.Headers.OperationHeader":{"base":"Catapult.Protocol.MessageHeader","m":[[1,"RequestId","System.Guid"],[2,"Type","Catapult.Protocol.Headers.OperationType"]]},"Catapult.Protocol.Internal.ErrorDescription":{"m":[[1,"StatusCode","ushort"],[2,"ErrorString","string"]]},"Catapult.Services.Gateway.Protocol.Client.AuthenticationRequest":{"m":[[1,"Token","string"],[2,"ContentEtag","string"],[3,"ProtocolVersion","string"],[4,"ContinueSession","bool"]]},"Catapult.Services.Gateway.Protocol.Client.AuthenticationResponse":{"m":[[1,"UserId","string"]]}}`, "~", "`")
+	schemaStr := strings.ReplaceAll(`{"Catapult.Protocol.Message":{"m":[[1,"Headers","System.Collections.Generic.List~1<Catapult.Protocol.MessageHeader>"]],"sub":{"67755633":"Catapult.Protocol.Result","46787888":"Catapult.Protocol.Message~1<FallGuys.Player.Protocol.Client.PlayerBoot.PlayerBootRequest>","98996885":"Catapult.Protocol.Result~1<Catapult.Services.Gateway.Protocol.Client.AuthenticationResponse>","80982860":"Catapult.Protocol.Message~1<Catapult.Services.Gateway.Protocol.Client.AuthenticationRequest>"}},"Catapult.Protocol.Result":{"base":"Catapult.Protocol.Message"},"FallGuys.Player.Protocol.Client.PlayerBoot.PlayerBootRequest":{},"Catapult.Protocol.Message~1":{"base":"Catapult.Protocol.Message","m":[[1,"Body","!T"]]},"Catapult.Protocol.Result~1":{"base":"Catapult.Protocol.Message","m":[[1,"Body","!T"],[2,"Error","Catapult.Protocol.Internal.ErrorDescription"]]},"Catapult.Protocol.MessageHeader":{"sub":{"51110556":"Catapult.Protocol.Headers.OperationHeader"}},"Catapult.Protocol.Headers.OperationHeader":{"base":"Catapult.Protocol.MessageHeader","m":[[1,"RequestId","System.Guid"],[2,"Type","Catapult.Protocol.Headers.OperationType"]]},"Catapult.Protocol.Internal.ErrorDescription":{"m":[[1,"StatusCode","ushort"],[2,"ErrorString","string"]]},"Catapult.Services.Gateway.Protocol.Client.AuthenticationRequest":{"m":[[1,"Token","string"],[2,"ContentEtag","string"],[3,"ProtocolVersion","string"],[4,"ContinueSession","bool"]]},"Catapult.Services.Gateway.Protocol.Client.AuthenticationResponse":{"m":[[1,"UserId","string"]]}}`, "~", "`")
 	_ = os.WriteFile(filepath.Join(sdir, "schema.json"), []byte(schemaStr), 0o600)
 	_ = os.WriteFile(filepath.Join(sdir, "rpc.json"), []byte(`{"Catapult.Services.Gateway.Protocol.Client.AuthenticationRequest":"Catapult.Services.Gateway.Protocol.Client.AuthenticationResponse"}`), 0o600)
 	t.Setenv("FALL_GUYS_SCHEMA_DIR", sdir)
@@ -110,8 +110,20 @@ func TestGatewayAuthentication(t *testing.T) {
 		t.Fatalf("body %v", b)
 	}
 	id, op := operation(reply)
-	if id != "0f8fad5b-d9cb-469f-a165-70867728950e" || op != catapult.OpReply {
+	if id != "0f8fad5b-d9cb-469f-a165-70867728950e" || op != 3 {
 		t.Fatalf("operation %s %d", id, op)
+	}
+	req["$type"] = catapult.MessageOf(player + "PlayerBoot.PlayerBootRequest")
+	req["Body"] = dto{}
+	p, err = s.schema.Encode(catapult.MessageType, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.SetReadDeadline(time.Now().Add(2 * time.Second))
+	wsSend(c, p)
+	boot, err := s.schema.Decode(catapult.MessageType, wsRecv(t, r))
+	if bootID, bootOp := operation(boot); err != nil || boot["$type"] != "Catapult.Protocol.Result" || bootID != id || bootOp != 3 {
+		t.Fatalf("boot acknowledgement %v %v", boot, err)
 	}
 }
 

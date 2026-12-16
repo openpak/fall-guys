@@ -7,6 +7,7 @@ package main
 // AuthenticationRequest, which carries the session token from /api/v1/login.
 
 import (
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"log"
@@ -38,7 +39,7 @@ func (s *server) gateway(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	g := &gwSession{s: s, ws: ws}
-	log.Printf("[gateway] connected from %s", strings.Split(r.RemoteAddr, ":")[0])
+	log.Printf("[gateway] connected auth_header=%t subprotocol=%t", r.Header.Get("Authorization") != "", r.Header.Get("Sec-WebSocket-Protocol") != "")
 	defer ws.close()
 	// An upgraded socket still needs a Catapult login.
 	_ = ws.c.SetReadDeadline(time.Now().Add(20 * time.Second))
@@ -67,6 +68,8 @@ func (g *gwSession) handle(p []byte) {
 	reqID, op := operation(msg)
 	name := strings.TrimSuffix(strings.TrimPrefix(typ, "Catapult.Protocol.Message`1<"), ">")
 	if name != gw+"AuthenticationRequest" && g.acct() == "" {
+		tag, _ := binary.Uvarint(p)
+		log.Printf("[gateway] before authentication type=%q bytes=%d field=%d op=%d", short(name), len(p), tag>>3, op)
 		if reply := g.s.replies[name]; op == catapult.OpRequest && reqID != "" && reply != "" {
 			g.sendError(reqID, reply, http.StatusUnauthorized, "authentication required")
 		}
@@ -75,8 +78,13 @@ func (g *gwSession) handle(p []byte) {
 	if requiresConfirmation(name) && (op != catapult.OpRequest || reqID == "" || g.s.replies[name] == "") {
 		return
 	}
+	if op == catapult.OpRequest && reqID != "" && name == player+"PlayerBoot.PlayerBootRequest" {
+		// Boot has no payload. The client waits for a non-generic Result.
+		g.send("Catapult.Protocol.Result", reqID, catapult.OpReply, nil)
+		return
+	}
 	if op != catapult.OpRequest {
-		log.Printf("[gateway] one-way %s keys=%s", short(name), keys(body))
+		log.Printf("[gateway] one-way %s op=%d request_id=%t keys=%s", short(name), op, reqID != "", keys(body))
 		if h, ok := g.s.handlers[name]; ok {
 			_, _ = h(g, body)
 		}

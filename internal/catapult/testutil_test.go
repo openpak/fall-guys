@@ -14,12 +14,12 @@ func writeSyntheticSchemaDir(t *testing.T) {
 		"Catapult.Protocol.Message": map[string]any{
 			"m": [][3]any{{1, "Headers", "System.Collections.Generic.List`1<Catapult.Protocol.MessageHeader>"}},
 			"sub": map[string]string{
-				"24652": "Catapult.Protocol.Message`1<Catapult.Services.Gateway.Protocol.Client.TimestampResponse>",
-				"3410":  "Catapult.Protocol.Message`1<Catapult.Services.Gateway.Protocol.Client.AuthenticationResponse>",
-				"37525": "Catapult.Protocol.Result`1<Catapult.Services.Gateway.Protocol.Client.AuthenticationResponse>",
-				"39811": "Catapult.Protocol.Result`1<Catapult.Services.Gateway.Protocol.Client.TimestampResponse>",
-				"42791": "Catapult.Protocol.Message`1<Catapult.Services.Gateway.Protocol.Client.TimestampRequest>",
-				"45900": "Catapult.Protocol.Message`1<Catapult.Services.Gateway.Protocol.Client.AuthenticationRequest>",
+				"24652":    "Catapult.Protocol.Message`1<Catapult.Services.Gateway.Protocol.Client.TimestampResponse>",
+				"12914002": "Catapult.Protocol.Message`1<Catapult.Services.Gateway.Protocol.Client.AuthenticationResponse>",
+				"98996885": "Catapult.Protocol.Result`1<Catapult.Services.Gateway.Protocol.Client.AuthenticationResponse>",
+				"39811":    "Catapult.Protocol.Result`1<Catapult.Services.Gateway.Protocol.Client.TimestampResponse>",
+				"42791":    "Catapult.Protocol.Message`1<Catapult.Services.Gateway.Protocol.Client.TimestampRequest>",
+				"80982860": "Catapult.Protocol.Message`1<Catapult.Services.Gateway.Protocol.Client.AuthenticationRequest>",
 			},
 		},
 		"Catapult.Protocol.Message`1": map[string]any{
@@ -36,10 +36,10 @@ func writeSyntheticSchemaDir(t *testing.T) {
 		},
 		"Catapult.Protocol.MessageHeader": map[string]any{
 			"sub": map[string]string{
-				"24780": "Catapult.Protocol.Headers.UserSessionHeader",
-				"38130": "Catapult.Protocol.Headers.RequestTimeHeader",
-				"45557": "Catapult.Protocol.Headers.TimestampHeader",
-				"58012": "Catapult.Protocol.Headers.OperationHeader",
+				"24780":    "Catapult.Protocol.Headers.UserSessionHeader",
+				"38130":    "Catapult.Protocol.Headers.RequestTimeHeader",
+				"45557":    "Catapult.Protocol.Headers.TimestampHeader",
+				"51110556": "Catapult.Protocol.Headers.OperationHeader",
 			},
 		},
 		"Catapult.Protocol.Headers.OperationHeader": map[string]any{

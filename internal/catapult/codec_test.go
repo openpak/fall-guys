@@ -16,7 +16,7 @@ func TestMessageRoundTrip(t *testing.T) {
 		"$type": q,
 		"Headers": []any{
 			map[string]any{"$type": "Catapult.Protocol.Headers.OperationHeader",
-				"RequestId": "0f8fad5b-d9cb-469f-a165-70867728950e", "Type": int64(1)},
+				"RequestId": "0f8fad5b-d9cb-469f-a165-70867728950e", "Type": int64(OpRequest)},
 		},
 		"Body": map[string]any{"Token": "tok", "ProtocolVersion": "1", "ContinueSession": true},
 	}
@@ -36,7 +36,7 @@ func TestMessageRoundTrip(t *testing.T) {
 		t.Fatalf("body %v", body)
 	}
 	h := out["Headers"].([]any)[0].(map[string]any)
-	if h["RequestId"] != "0f8fad5b-d9cb-469f-a165-70867728950e" || h["Type"] != int64(1) {
+	if h["RequestId"] != "0f8fad5b-d9cb-469f-a165-70867728950e" || h["Type"] != int64(2) {
 		t.Fatalf("header %v", h)
 	}
 }

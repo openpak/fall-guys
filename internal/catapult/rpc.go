@@ -20,7 +20,7 @@ func Replies() (map[string]string, error) {
 const (
 	MessageType                  = "Catapult.Protocol.Message"
 	OperationHeader              = "Catapult.Protocol.Headers.OperationHeader"
-	OpOneWay, OpRequest, OpReply = 0, 1, 2
+	OpOneWay, OpRequest, OpReply = 1, 2, 3
 )
 
 func MessageOf(body string) string { return "Catapult.Protocol.Message`1<" + body + ">" }

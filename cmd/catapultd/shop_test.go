@@ -105,6 +105,42 @@ func TestKudosShop(t *testing.T) {
 		return out
 	}
 	roundTrip(storeProtocol+"Dtos.StoreDto", store)
+	stores, err := getSymphonyStores(g, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shop := roundTrip(symphony+"SymphonyStoresDto", stores)["Stores"].([]any)[0].(dto)
+	front := shop["Storefronts"].([]any)[0].(dto)
+	section := front["Sections"].([]any)[0].(dto)
+	b := section["Bundles"].([]any)[0].(dto)
+	price := b["PurchaseOption"].(dto)["Item"].(dto)
+	if price["Id"] != "kudos" || price["Quantity"] != int64(30) || b["Cosmetics"].([]any)[0].(dto)["ContentId"] != ref.GameRef {
+		t.Fatal("wrong Symphony offer")
+	}
+	p := dto{"$type": storeProtocol + "Commands.Purchase.SymphonyItemPaymentOption", "StoreId": shop["Id"], "StorefrontId": front["Id"], "SectionId": section["Id"], "BundleSlotId": b["BundleSlotId"], "BundleId": b["BundleId"], "Line": line}
+	for key, value := range (dto{"StorefrontId": "foreign", "BundleSlotId": "wrong", "Line": dto{"ItemId": "kudos", "Quantity": int64(1)}}) {
+		orig := p[key]
+		p[key] = value
+		if _, err := purchaseSymphony(g, dto{"Payment": p}); err == nil {
+			t.Fatal(key)
+		}
+		p[key] = orig
+	}
+	symcmd := roundTrip(storeProtocol+"Commands.Purchase.PurchaseSymphonyBundleCommand", dto{"Payment": p})
+	for i := 0; i < 2; i++ {
+		bought, err := purchaseSymphony(g, symcmd)
+		if err != nil {
+			t.Fatal(err)
+		}
+		roundTrip(symphony+"SymphonyCompletedPurchaseDto", bought)
+	}
+	if debits != 1 || snap.Balance != 99 {
+		t.Fatal("Symphony debit")
+	}
+	if stores, err := getSymphonyStores(g, nil); err != nil || len(stores) != 0 {
+		t.Fatal("owned offer")
+	}
+
 	cmd = roundTrip(storeProtocol+"Commands.Purchase.PurchaseBundleCommand", cmd)
 	for i := 0; i < 2; i++ {
 		res, err := purchaseBundle(g, cmd)

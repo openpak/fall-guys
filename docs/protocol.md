@@ -46,8 +46,10 @@ number fixed by the client's generated serializer. Headers ride in field 1 the s
 `MessageHeader` subtypes (Operation, Auth, Correlation, Trace, Timestamp, RequestTime,
 DateTimeOverride, UserSession). Incoming batches arrive as `Result<MessageBatch>`.
 
-The subtype numbers and DTO field tags are tabulated in the private research notes. They go
-into a generated codec, not into this document.
+Preserve the complete field number for each subtype. Operation values are
+1 for one-way messages, 2 for requests and 3 for replies. After authentication,
+PlayerBootRequest takes a non-generic Result with the same request ID.
+The client then queries profile, cosmetics, loadout, wallet and stores.
 
 ## Content (CMS)
 
@@ -145,15 +147,18 @@ A round type is complete when two accounts on Harbor play it to the results scre
 | Round server transport (Hazel, HLAPI framing) | `internal/hazel`, `internal/hlapi` |
 | Round server flow (connect, load, spawn, start, end) | `internal/round`, `cmd/roundd` |
 
-## Classic Rewards shop
+## Rewards shop
 
 GetStoreQuery lists unowned single cosmetics for the configured store. Both
 listing and PurchaseBundleCommand check the served currency and cosmetic
 rows. The bundle ID binds the linked account, slot, content ID and price.
 Checkout refreshes offers and accepts one matching Kudos line. Rewards
 checks the expected price at redemption and records the bundle ID for retries.
-An owned item produces no further debit. IAP and Symphony purchases are
-unsupported. Mutations require a request with a reply mapping and request ID.
+An owned item produces no further debit. Switch 11.6.1 requests
+GetAllSymphonyStoresQuery. It uses a storefront, section and a single
+default bundle per offer. PurchaseSymphonyBundleCommand accepts only
+an item payment matching that storefront, section, bundle slot and quote.
+Both paths share redemption IDs. IAP and season passes are unsupported. Mutations require a request with a reply mapping and request ID.
 
 Collection and loadout queries read the linked inventory. ConfigureLoadoutCommand
 validates all requested upper, lower, faceplate, colour and pattern selections

@@ -47,8 +47,9 @@ authenticated session through the EOS account map and reads Rewards for each
 GetWalletQuery. One point maps to one Kudo. Missing links, disabled integration
 and lookup failures return zero. The display caps at the signed 32-bit limit.
 
-The optional classic store adapter supports Kudos checkout and cosmetic
+The optional classic and Symphony store adapter supports Kudos checkout and cosmetic
 loadouts. It defaults to off. The included content has no sellable cosmetic
-rows. Switch 11.6.1 reached login and content download in Harbor but failed
-before the gateway wallet request. In-game shopping is still unverified.
+rows. Switch 11.6.1 authenticated through the public TLS gateway in Harbor
+and requested the wallet, loadout and Symphony stores. Loading stalled before
+the lobby. Balance display and shopping in the game remain unverified.
 See [deployment](docs/deploy.md) and [protocol](docs/protocol.md).
