@@ -53,6 +53,9 @@ func main() {
 	}
 	s.baas = newBaasMap()
 	s.wallet = emit.Wallet{Profile: emit.Profile{Game: "fall-guys", Namespace: "switch", Inventory: true, Currency: "Kudos"}, URL: os.Getenv("REWARDS_EVENTS_URL"), Key: os.Getenv("REWARDS_EVENTS_KEY")}
+	s.hasRow = cms.HasRow
+	s.pointsStore = os.Getenv("FALL_GUYS_REWARDS_STORE")
+	s.wallet.Shop, s.wallet.Redeem, s.wallet.Equip = s.pointsStore != "", s.pointsStore != "", s.pointsStore != ""
 	s.baas.startStore(listeners.ctx, os.Getenv("FALL_GUYS_DATABASE_URL"))
 	s.links = newLinksFromEnv()
 	s.serveErase()

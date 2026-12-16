@@ -60,6 +60,9 @@ func (g *gwSession) handle(p []byte) {
 	body, _ := msg["Body"].(map[string]any)
 	reqID, op := operation(msg)
 	name := strings.TrimSuffix(strings.TrimPrefix(typ, "Catapult.Protocol.Message`1<"), ">")
+	if requiresConfirmation(name) && (op != catapult.OpRequest || reqID == "" || g.s.replies[name] == "") {
+		return
+	}
 	if op != catapult.OpRequest {
 		log.Printf("[gateway] one-way %s keys=%s", short(name), keys(body))
 		if h, ok := g.s.handlers[name]; ok {

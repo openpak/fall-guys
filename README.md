@@ -46,5 +46,9 @@ With REWARDS_EVENTS_URL and REWARDS_EVENTS_KEY set, catapultd resolves the
 authenticated session through the EOS account map and reads Rewards for each
 GetWalletQuery. One point maps to one Kudo. Missing links, disabled integration
 and lookup failures return zero. The display caps at the signed 32-bit limit.
-This read-only integration leaves outfits, premium currencies and purchases
-unchanged. The OpenPak website remains the place to redeem points.
+
+The optional classic store adapter supports Kudos checkout and cosmetic
+loadouts. It defaults to off. The included content has no sellable cosmetic
+rows. Switch 11.6.1 reached login and content download in Harbor but failed
+before the gateway wallet request. In-game shopping is still unverified.
+See [deployment](docs/deploy.md) and [protocol](docs/protocol.md).

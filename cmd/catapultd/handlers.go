@@ -19,14 +19,20 @@ const (
 
 func gatewayHandlers() map[string]handler {
 	return map[string]handler{
-		gw + "AuthenticationRequest":                                     authenticate,
-		player + "Profile.GetProfileQuery":                               getProfile,
-		player + "Settings.GetAllSettingsQuery":                          getSettings,
-		player + "Settings.ConfigureSettingsCommand":                     configureSettings,
-		player + "Wallet.GetWalletQuery":                                 getWallet,
-		gwMM + "Fn.GetPlayerMatchmakingTokenQuery":                       getMatchmakingToken,
-		gwMM + "CreateGameEntryTokenCommand":                             createGameEntryToken,
-		"FallGuys.Match.Protocol.Client.MatchStatus.GetMatchStatusQuery": getMatchStatus,
+		gw + "AuthenticationRequest":                                      authenticate,
+		player + "Profile.GetProfileQuery":                                getProfile,
+		player + "Settings.GetAllSettingsQuery":                           getSettings,
+		player + "Settings.ConfigureSettingsCommand":                      configureSettings,
+		player + "Wallet.GetWalletQuery":                                  getWallet,
+		player + "Cosmetics.GetCosmeticsCollectionQuery":                  collection,
+		player + "Cosmetics.GetLoadoutQuery":                              loadout,
+		player + "Cosmetics.ConfigureLoadoutCommand":                      configureLoadout,
+		storeProtocol + "Commands.Retrieve.GetStoreQuery":                 getStore,
+		storeProtocol + "Commands.Purchase.PurchaseBundleCommand":         purchaseBundle,
+		storeProtocol + "Commands.Purchase.PurchaseSymphonyBundleCommand": unsupportedPurchase,
+		gwMM + "Fn.GetPlayerMatchmakingTokenQuery":                        getMatchmakingToken,
+		gwMM + "CreateGameEntryTokenCommand":                              createGameEntryToken,
+		"FallGuys.Match.Protocol.Client.MatchStatus.GetMatchStatusQuery":  getMatchStatus,
 	}
 }
 

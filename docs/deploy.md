@@ -49,8 +49,15 @@ out and never count.
 | --- | --- | --- |
 | `FALL_GUYS_DATABASE_URL` | both | Postgres (`postgres://fall_guys:...@openpak-postgres:5432/fall_guys?sslmode=disable`): `fg_accounts` (account -> BAAS id) and `fg_session_clock`. Pool of 2. Down: runs on memory, ERROR log, retried every 30 s. Unset: memory only (development) |
 | `EOS_INTERNAL_URL`, `EOS_INTERNAL_KEY` | `catapultd` | eosd health listener (`http://openpak-eos:22621`) and its internal key (eos >= v0.5.0) |
-| `REWARDS_EVENTS_URL`, `REWARDS_EVENTS_KEY` | `roundd` | rewards (bridge `http://openpak-rewards:20180`); unset: no events |
+| `REWARDS_EVENTS_URL`, `REWARDS_EVENTS_KEY` | both | rewards (bridge `http://openpak-rewards:20180`); unset: no events or wallet |
+| `FALL_GUYS_REWARDS_STORE` | `catapultd` | Classic store ID. Leave unset to disable shop and loadout integration. |
 | `REWARDS_SESSION_MIN` | `roundd` | optional, default 3m |
+
+Keep the store disabled until the target build reaches the gateway and the
+served CMS defines Kudos and verified cosmetic rows matching the Rewards
+catalogue. Test the displayed price, receipt and equipped outfit on reconnect
+with an isolated wallet before enabling purchases for players. Unset the
+store ID and restart catapultd to turn off checkout without disabling wallet reads.
 
 Matchmaking's live queue and in-flight matches are not persisted: they exist only while the round
 server's UDP connections do.

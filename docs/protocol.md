@@ -144,3 +144,22 @@ A round type is complete when two accounts on Harbor play it to the results scre
 | Matchmaking socket and match status | `cmd/catapultd` |
 | Round server transport (Hazel, HLAPI framing) | `internal/hazel`, `internal/hlapi` |
 | Round server flow (connect, load, spawn, start, end) | `internal/round`, `cmd/roundd` |
+
+## Classic Rewards shop
+
+GetStoreQuery lists unowned single cosmetics for the configured store. Both
+listing and PurchaseBundleCommand check the served currency and cosmetic
+rows. The bundle ID binds the linked account, slot, content ID and price.
+Checkout refreshes offers and accepts one matching Kudos line. Rewards
+checks the expected price at redemption and records the bundle ID for retries.
+An owned item produces no further debit. IAP and Symphony purchases are
+unsupported. Mutations require a request with a reply mapping and request ID.
+
+Collection and loadout queries read the linked inventory. ConfigureLoadoutCommand
+validates all requested upper, lower, faceplate, colour and pattern selections
+before saving each slot. Writes are per slot. If a later write fails, reload
+the loadout to see which changes persisted.
+
+Run Go tests with FALL_GUYS_SCHEMA_DIR pointing to the schema and RPC files
+to include wire round trips. These use a simulated wallet and content rows.
+They do not establish that the Switch client renders the store.

@@ -103,6 +103,7 @@ var (
 	once    sync.Once
 	body    []byte
 	version string
+	ids     = map[[2]string]bool{}
 )
 
 func build() {
@@ -112,6 +113,11 @@ func build() {
 	}
 	for k, rows := range authored() {
 		doc[k] = rows
+		for _, r := range rows {
+			if id, ok := r["id"].(string); ok && id != "" {
+				ids[[2]string{k, id}] = true
+			}
+		}
 	}
 	// The version is the hash of the content, so any change reaches clients that cached an
 	// older document under its version.
@@ -127,3 +133,9 @@ func Document() []byte { once.Do(build); return body }
 
 // Version is the content version the login answer and the document's _meta carry.
 func Version() string { once.Do(build); return version }
+
+// HasRow reports whether the served document defines a content reference.
+func HasRow(table, id string) bool {
+	once.Do(build)
+	return ids[[2]string{table, id}]
+}
