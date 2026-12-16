@@ -9,7 +9,17 @@ import (
 
 	emit "github.com/openpak/rewards-emit"
 	"openpak/fall-guys/internal/catapult"
+	"openpak/fall-guys/internal/cms"
 )
+
+func TestStoreTargetsDisabled(t *testing.T) {
+	for _, g := range []*gwSession{{s: &server{}, account: "session"}, {s: &server{pointsStore: "primary"}}} {
+		out, err := gatewayHandlers()[targetingProtocol+"ResolveTargetedItemsCommand"](g, nil)
+		if err != nil || len(out) != 0 {
+			t.Fatal("unexpected shop targets")
+		}
+	}
+}
 
 func TestStarterLoadout(t *testing.T) {
 	g := &gwSession{s: &server{}}
@@ -64,7 +74,7 @@ func TestKudosShop(t *testing.T) {
 		t.Fatal("missing content")
 	}
 	s.hasRow = func(table, id string) bool {
-		return table == "currencies" && id == "kudos" || table == "costumes_colour_schemes" && id == ref.GameRef
+		return table == "currencies" && id == "kudos" || (table == "costumes_colour_schemes" || table == "rewards") && id == ref.GameRef || table == "sym_store_bundles" && id == cms.BundleID(ref.GameRef)
 	}
 	store, err := getStore(g, dto{"StoreId": "test"})
 	if err != nil {
@@ -115,6 +125,20 @@ func TestKudosShop(t *testing.T) {
 		}
 		return out
 	}
+	targets, err := storeTargets(g, dto{"ContentIds": []any{"unrelated"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	results := roundTrip(targetingProtocol+"TargetingResultsDto", targets)["TargetingResults"].([]any)
+	if len(results) != 2 {
+		t.Fatal("store settings missing")
+	}
+	for i, key := range []string{"settings_global.store_enabled", "settings_global.sym_store_enabled"} {
+		row := results[i].(dto)
+		if row["ContentReference"] != key || row["IsTargetMet"] != true {
+			t.Fatal(row)
+		}
+	}
 	roundTrip(storeProtocol+"Dtos.StoreDto", store)
 	stores, err := getSymphonyStores(g, nil)
 	if err != nil {
@@ -128,8 +152,8 @@ func TestKudosShop(t *testing.T) {
 	if price["Id"] != "kudos" || price["Quantity"] != int64(30) || b["Cosmetics"].([]any)[0].(dto)["ContentId"] != ref.GameRef {
 		t.Fatal("wrong Symphony offer")
 	}
-	p := dto{"$type": storeProtocol + "Commands.Purchase.SymphonyItemPaymentOption", "StoreId": shop["Id"], "StorefrontId": front["Id"], "SectionId": section["Id"], "BundleSlotId": b["BundleSlotId"], "BundleId": b["BundleId"], "Line": line}
-	for key, value := range (dto{"StorefrontId": "foreign", "BundleSlotId": "wrong", "Line": dto{"ItemId": "kudos", "Quantity": int64(1)}}) {
+	p := dto{"$type": storeProtocol + "Commands.Purchase.SymphonyItemPaymentOption", "StoreId": shop["Id"], "StorefrontId": front["Id"], "SectionId": section["Id"], "BundleSlotId": b["BundleSlotId"], "BundleId": b["BundleId"], "Line": dto{"ItemId": "currencies.kudos", "Quantity": int64(30)}}
+	for key, value := range (dto{"BundleId": "wrong", "StorefrontId": "foreign", "BundleSlotId": "wrong", "Line": dto{"ItemId": "currencies.kudos", "Quantity": int64(1)}}) {
 		orig := p[key]
 		p[key] = value
 		if _, err := purchaseSymphony(g, dto{"Payment": p}); err == nil {
@@ -137,6 +161,11 @@ func TestKudosShop(t *testing.T) {
 		}
 		p[key] = orig
 	}
+	p["Line"].(dto)["ItemId"] = "currencies.gems"
+	if _, err := purchaseSymphony(g, dto{"Payment": p}); err == nil {
+		t.Fatal("accepted premium payment")
+	}
+	p["Line"].(dto)["ItemId"] = "currencies.kudos"
 	symcmd := roundTrip(storeProtocol+"Commands.Purchase.PurchaseSymphonyBundleCommand", dto{"Payment": p})
 	for i := 0; i < 2; i++ {
 		bought, err := purchaseSymphony(g, symcmd)
@@ -168,7 +197,7 @@ func TestKudosShop(t *testing.T) {
 		t.Fatal(err)
 	}
 	roundTrip(player+"Cosmetics.CosmeticsCollectionDto", inv)
-	if _, err = configureLoadout(g, dto{"ColourSchemeId": ref.GameRef}); err != nil {
+	if _, err = configureLoadout(g, dto{"ColourSchemeId": "costumes_colour_schemes." + ref.GameRef}); err != nil {
 		t.Fatal(err)
 	}
 	outfit, err := loadout(&gwSession{s: s, account: "session"}, nil)
@@ -194,5 +223,61 @@ func TestShopMutationsRequireReply(t *testing.T) {
 	}
 	if _, err := handlers[storeProtocol+"Commands.Purchase.PurchaseSymphonyBundleCommand"](nil, nil); err == nil {
 		t.Fatal("unsupported purchase acknowledged")
+	}
+}
+
+func TestSharedLayoutPrivateTransaction(t *testing.T) {
+	it := emit.Ref{Slot: "colour", GameRef: cms.CaramelID, Price: 30}
+	a, b := symphonyBundle("a", it), symphonyBundle("b", it)
+	for _, key := range []string{"BundleId", "BundleSlotId"} {
+		if a[key] != cms.BundleID(it.GameRef) || a[key] != b[key] {
+			t.Fatal("layout must match shared CMS", key)
+		}
+	}
+	id := bundleID("a", it)
+	if id == bundleID("b", it) {
+		t.Fatal("transaction shared between accounts")
+	}
+	it.Price++
+	if id == bundleID("a", it) {
+		t.Fatal("transaction shared between prices")
+	}
+}
+
+func TestBasePreservesSelection(t *testing.T) {
+	snap := emit.Snapshot{Base: []emit.Ref{{Slot: "colour", GameRef: "starter"}, {Slot: "pattern", GameRef: "default"}}, Equipped: map[string]string{"colour": "chosen"}}
+	got := withDefaults(snap)
+	if got.Equipped["colour"] != "chosen" || got.Equipped["pattern"] != "default" || len(snap.Equipped) != 1 {
+		t.Fatal(got)
+	}
+}
+
+func TestRewardsCatalogue(t *testing.T) {
+	data, err := os.ReadFile("../../tools/rewards.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var catalog struct{ Items []emit.Ref }
+	if err = json.Unmarshal(data, &catalog); err != nil {
+		t.Fatal(err)
+	}
+	s := server{hasRow: cms.HasRow}
+	base := map[string]bool{}
+	offers := 0
+	for _, it := range catalog.Items {
+		if !cms.HasRow(slots[it.Slot].table, it.GameRef) {
+			t.Fatal("missing cosmetic", it)
+		}
+		if it.Price == 0 {
+			base[it.Slot] = true
+			continue
+		}
+		if !s.sellable(it) {
+			t.Fatal("missing bundle", it)
+		}
+		offers++
+	}
+	if offers != 1 || len(base) != len(slots) {
+		t.Fatal("incomplete catalogue")
 	}
 }

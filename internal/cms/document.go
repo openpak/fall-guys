@@ -3,7 +3,7 @@
 //
 // The document is authored here from the client's own parser (field names, enum names and
 // reference rules in docs/protocol.md). Nothing in it is copied from Epic's live content: one
-// show with one race round, the settings OpenPak needs, and every other table empty.
+// show with one race round, OpenPak settings and a small cosmetic catalogue.
 //
 // Format, as the client reads it (MiniJSON):
 //   - one JSON object; "_meta" holds "_content_version" (logged and compared, must be set);
@@ -39,7 +39,7 @@ func setting(id string, v any) row { return row{"id": id, "value": v} }
 
 // authored returns the non-empty tables.
 func authored() map[string][]row {
-	return map[string][]row{
+	doc := map[string][]row{
 		"localised_strings": {
 			str("openpak_show_name", "OpenPak Race"),
 			str("openpak_show_description", "One race. First half through the finish qualifies."),
@@ -97,6 +97,8 @@ func authored() map[string][]row {
 			setting("hazel_missing_server_pings", 10),
 		},
 	}
+	addShop(doc)
+	return doc
 }
 
 var (

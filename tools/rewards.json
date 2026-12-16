@@ -1,0 +1,72 @@
+{
+  "catalog_rev": "switch-11.6.1",
+  "items": [
+    {
+      "slot": "upper",
+      "game_ref": "top_none_01",
+      "name": "No upper costume",
+      "origin": "base",
+      "rarity": "common",
+      "platforms": [
+        "switch"
+      ],
+      "deliverable": true
+    },
+    {
+      "slot": "lower",
+      "game_ref": "bottom_none_01",
+      "name": "No lower costume",
+      "origin": "base",
+      "rarity": "common",
+      "platforms": [
+        "switch"
+      ],
+      "deliverable": true
+    },
+    {
+      "slot": "colour",
+      "game_ref": "colour_generic_001",
+      "name": "Starter colour",
+      "origin": "base",
+      "rarity": "common",
+      "platforms": [
+        "switch"
+      ],
+      "deliverable": true
+    },
+    {
+      "slot": "faceplate",
+      "game_ref": "face_generic_001",
+      "name": "Starter faceplate",
+      "origin": "base",
+      "rarity": "common",
+      "platforms": [
+        "switch"
+      ],
+      "deliverable": true
+    },
+    {
+      "slot": "pattern",
+      "game_ref": "pattern_generic_001",
+      "name": "Starter pattern",
+      "origin": "base",
+      "rarity": "common",
+      "platforms": [
+        "switch"
+      ],
+      "deliverable": true
+    },
+    {
+      "slot": "colour",
+      "game_ref": "colour_generic_002",
+      "name": "Caramel",
+      "origin": "store",
+      "rarity": "common",
+      "platforms": [
+        "switch"
+      ],
+      "deliverable": true,
+      "price": 30
+    }
+  ]
+}

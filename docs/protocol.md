@@ -149,16 +149,25 @@ A round type is complete when two accounts on Harbor play it to the results scre
 
 ## Rewards shop
 
+An authenticated session with a configured Rewards store receives the
+`settings_global.store_enabled` and `settings_global.sym_store_enabled`
+targets at sign-in. The server ignores unrelated target requests. Switch
+11.6.1 also requests the classic `primary` store when opening the shop tab.
+The platform shop must return an explicit empty `consumables` array for
+product discovery, even if the only offers use Kudos.
+
 GetStoreQuery lists unowned single cosmetics for the configured store. Both
 listing and PurchaseBundleCommand check the served currency and cosmetic
-rows. The bundle ID binds the linked account, slot, content ID and price.
+rows. The server transaction ID binds the linked account, slot, content ID and price.
 Checkout refreshes offers and accepts one matching Kudos line. Rewards
-checks the expected price at redemption and records the bundle ID for retries.
+checks the expected price at redemption and records the transaction ID for retries.
 An owned item produces no further debit. Switch 11.6.1 requests
 GetAllSymphonyStoresQuery. It uses a storefront, section and a single
 default bundle per offer. PurchaseSymphonyBundleCommand accepts only
 an item payment matching that storefront, section, bundle slot and quote.
-Both paths share redemption IDs. IAP and season passes are unsupported. Mutations require a request with a reply mapping and request ID.
+Symphony uses the same public ID for the bundle and its layout slot.
+A per-account slot makes the client hide the offer. Both paths share
+server-generated redemption IDs. IAP and season passes are unsupported. Mutations require a request with a reply mapping and request ID.
 
 Switch 11.6.1 reads social wheels at indexes 0 and 1 while building the
 player appearance after content loads. Every loadout includes both wheels,
@@ -172,4 +181,6 @@ the loadout to see which changes persisted.
 
 Run Go tests with FALL_GUYS_SCHEMA_DIR pointing to the schema and RPC files
 to include wire round trips. These use a simulated wallet and content rows.
-They do not establish that the Switch client renders the store.
+Separately, Harbor with Switch 11.6.1 and a disposable wallet showed
+Caramel at 30 Kudos, returned Owned with 470 of 500 remaining, and
+saved the colour through Outfits.

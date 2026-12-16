@@ -19,6 +19,7 @@ const (
 
 func gatewayHandlers() map[string]handler {
 	return map[string]handler{
+		targetingProtocol + "ResolveTargetedItemsCommand":                 storeTargets,
 		gw + "AuthenticationRequest":                                      authenticate,
 		player + "Profile.GetProfileQuery":                                getProfile,
 		player + "Settings.GetAllSettingsQuery":                           getSettings,

@@ -53,7 +53,12 @@ out and never count.
 | `FALL_GUYS_REWARDS_STORE` | `catapultd` | Store ID for classic and Symphony offers. Leave unset to disable shop and loadout integration. |
 | `REWARDS_SESSION_MIN` | `roundd` | optional, default 3m |
 
-Keep the store disabled until the target build reaches the gateway and the
+For Switch 11.6.1, use nx-shop v0.5.7 or later. Import
+[the starter catalogue](../tools/rewards.json) into Rewards for `fall-guys`.
+Activate the five unpriced base rows and the Caramel offer. Set
+`FALL_GUYS_REWARDS_STORE=primary` and restart catapultd for testing.
+
+Keep the public store disabled until the target build reaches the gateway and the
 served CMS defines Kudos and verified cosmetic rows matching the Rewards
 catalogue. Test the displayed price, receipt and equipped outfit on reconnect
 with an isolated wallet before enabling purchases for players. Unset the
