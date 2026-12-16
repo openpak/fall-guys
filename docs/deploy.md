@@ -73,3 +73,23 @@ Erased: `fg_accounts` rows mapped to the account's BAAS ids, the account's keys 
 Send `SIGTERM` or `SIGINT` and allow at least ten seconds before forcing a stop.
 The HTTP frontend drains requests and the round server closes its UDP transport on termination.
 Check the service logs before retrying interrupted writes.
+
+## Testing the Switch gateway
+
+The 11.6.1 client opens a separate TLS connection after the content download.
+In Harbor the gateway connection closed immediately after the TLS server
+flight. A diagnostic using a publicly trusted OpenPak host completed TLS.
+No game session was established on that diagnostic host.
+
+For an isolated test, serve only GET WebSocket upgrades for /ws and /mms on
+fg-gateway.openpak.org with a publicly trusted TLS certificate, forwarding
+to catapultd. Set CATAPULT_MMS_URL to wss://fg-gateway.openpak.org/mms.
+Verify the hostname, certificate and WebSocket upgrade before using the overlay.
+Keep internal routes private. The gateway requires authentication within 20
+seconds and binds the connection to the first authenticated account.
+
+With UnityPy 1.25.4 installed, run
+`python3 tools/gateway_config.py /path/to/Data/resources.assets /path/to/profile/load`
+on your own 11.6.1 files. This creates a separate OpenPakGateway override.
+It changes only the gateway setting and refuses to overwrite a file. Remove
+the OpenPakGateway directory to undo it. Never distribute the generated file.

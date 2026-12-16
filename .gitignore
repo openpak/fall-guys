@@ -48,3 +48,6 @@ deploy/oci/certs/
 shared-docs
 next-session.md
 NEXT-SESSION.md
+
+# Local gateway test output
+resources.assets

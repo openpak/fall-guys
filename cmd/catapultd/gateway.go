@@ -40,13 +40,19 @@ func (s *server) gateway(w http.ResponseWriter, r *http.Request) {
 	g := &gwSession{s: s, ws: ws}
 	log.Printf("[gateway] connected from %s", strings.Split(r.RemoteAddr, ":")[0])
 	defer ws.close()
+	// An upgraded socket still needs a Catapult login.
+	_ = ws.c.SetReadDeadline(time.Now().Add(20 * time.Second))
 	for {
 		p, err := ws.read()
 		if err != nil {
 			log.Printf("[gateway] closed: %v", err)
 			return
 		}
+		before := g.acct()
 		g.handle(p)
+		if before == "" && g.acct() != "" {
+			_ = ws.c.SetReadDeadline(time.Time{})
+		}
 	}
 }
 
@@ -60,6 +66,12 @@ func (g *gwSession) handle(p []byte) {
 	body, _ := msg["Body"].(map[string]any)
 	reqID, op := operation(msg)
 	name := strings.TrimSuffix(strings.TrimPrefix(typ, "Catapult.Protocol.Message`1<"), ">")
+	if name != gw+"AuthenticationRequest" && g.acct() == "" {
+		if reply := g.s.replies[name]; op == catapult.OpRequest && reqID != "" && reply != "" {
+			g.sendError(reqID, reply, http.StatusUnauthorized, "authentication required")
+		}
+		return
+	}
 	if requiresConfirmation(name) && (op != catapult.OpRequest || reqID == "" || g.s.replies[name] == "") {
 		return
 	}

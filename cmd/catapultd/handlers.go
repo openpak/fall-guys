@@ -43,8 +43,11 @@ func authenticate(g *gwSession, body map[string]any) (map[string]any, error) {
 		return nil, errors.New("session token not valid")
 	}
 	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.account != "" && g.account != account {
+		return nil, errors.New("account cannot change on an open connection")
+	}
 	g.account = account
-	g.mu.Unlock()
 	return map[string]any{"UserId": account}, nil
 }
 

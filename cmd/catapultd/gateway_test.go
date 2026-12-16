@@ -114,3 +114,15 @@ func TestGatewayAuthentication(t *testing.T) {
 		t.Fatalf("operation %s %d", id, op)
 	}
 }
+
+func TestGatewayAccountBinding(t *testing.T) {
+	s := &server{secret: []byte("test")}
+	g := &gwSession{s: s}
+	login := func(account string) error {
+		_, err := authenticate(g, dto{"Token": s.sessionToken(account, time.Now().Add(time.Hour))})
+		return err
+	}
+	if login("first") != nil || login("first") != nil || login("second") == nil || g.acct() != "first" {
+		t.Fatal("gateway account changed")
+	}
+}

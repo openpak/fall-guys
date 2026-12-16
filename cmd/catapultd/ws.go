@@ -75,8 +75,8 @@ func (ws *wsConn) read() ([]byte, error) {
 			}
 			n = binary.BigEndian.Uint64(b[:])
 		}
-		if n > 16<<20 {
-			return nil, errors.New("websocket frame too large")
+		if n > uint64((16<<20)-len(msg)) {
+			return nil, errors.New("websocket message too large")
 		}
 		var mask [4]byte
 		if masked {
