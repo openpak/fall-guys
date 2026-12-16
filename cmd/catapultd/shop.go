@@ -43,6 +43,14 @@ func cosmeticItem(ref emit.Ref) dto {
 
 func cosmetics(snap emit.Snapshot, wearing bool) dto {
 	out := dto{}
+	if wearing {
+		// The client indexes both social wheels while constructing the player,
+		// even when there are no owned cosmetics or wheel assignments.
+		out["SocialWheels"] = []any{
+			dto{"Id": "0", "ItemsBySlot": dto{}},
+			dto{"Id": "1", "ItemsBySlot": dto{}},
+		}
+	}
 	for _, refs := range [][]emit.Ref{snap.Base, snap.Owned} {
 		for _, ref := range refs {
 			slot, ok := slots[ref.Slot]
@@ -67,7 +75,7 @@ func collection(g *gwSession, _ dto) (dto, error) { return readCosmetics(g, fals
 func loadout(g *gwSession, _ dto) (dto, error)    { return readCosmetics(g, true) }
 func readCosmetics(g *gwSession, wearing bool) (dto, error) {
 	if g.s.pointsStore == "" {
-		return dto{}, nil
+		return cosmetics(emit.Snapshot{}, wearing), nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
 	defer cancel()
@@ -84,7 +92,7 @@ func readCosmetics(g *gwSession, wearing bool) (dto, error) {
 
 func configureLoadout(g *gwSession, body dto) (dto, error) {
 	if g.s.pointsStore == "" {
-		return dto{}, nil
+		return cosmetics(emit.Snapshot{}, true), nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

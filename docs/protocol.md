@@ -160,6 +160,11 @@ default bundle per offer. PurchaseSymphonyBundleCommand accepts only
 an item payment matching that storefront, section, bundle slot and quote.
 Both paths share redemption IDs. IAP and season passes are unsupported. Mutations require a request with a reply mapping and request ID.
 
+Switch 11.6.1 reads social wheels at indexes 0 and 1 while building the
+player appearance after content loads. Every loadout includes both wheels,
+even with the store disabled. Empty slot maps grant no items. An empty
+wheel list interrupts sign-in before the title screen can show the lobby.
+
 Collection and loadout queries read the linked inventory. ConfigureLoadoutCommand
 validates all requested upper, lower, faceplate, colour and pattern selections
 before saving each slot. Writes are per slot. If a later write fails, reload

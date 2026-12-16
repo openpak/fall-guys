@@ -11,6 +11,17 @@ import (
 	"openpak/fall-guys/internal/catapult"
 )
 
+func TestStarterLoadout(t *testing.T) {
+	g := &gwSession{s: &server{}}
+	for _, fn := range []handler{loadout, configureLoadout} {
+		out, err := fn(g, nil)
+		wheels, _ := out["SocialWheels"].([]any)
+		if err != nil || len(wheels) != 2 || len(out) != 1 {
+			t.Fatalf("invalid starter loadout %v %v", out, err)
+		}
+	}
+}
+
 func TestKudosShop(t *testing.T) {
 	ref := emit.Ref{Slot: "colour", GameRef: "test_colour", Price: 30}
 	snap := emit.Snapshot{Account: "owner", Balance: 129, Items: []emit.Ref{ref}, Equipped: map[string]string{}}
@@ -164,7 +175,12 @@ func TestKudosShop(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if roundTrip(player+"Cosmetics.LoadoutDto", outfit)["ColourScheme"] == nil {
+	decoded := roundTrip(player+"Cosmetics.LoadoutDto", outfit)
+	wheels, _ := decoded["SocialWheels"].([]any)
+	if len(wheels) != 2 {
+		t.Fatal("missing social wheels")
+	}
+	if decoded["ColourScheme"] == nil {
 		t.Fatal("equip lost on reconnect")
 	}
 }
