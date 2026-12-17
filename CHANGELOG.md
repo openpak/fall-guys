@@ -3,6 +3,11 @@
 Generated from git history on 2026-09-15. `git log` stays the source
 of truth; this file is the readable summary.
 
+## v0.6.0 — 2026-12-17
+
+- Add optional `FALL_GUYS_REWARDS_CATALOG_FILE` loader (`cms.LoadCatalog`) to append deliverable `colour`, `pattern`, `faceplate`, `upper`, and `lower` cosmetic entries (along with `rare`, `epic`, and `legendary` rarities) from a Rewards import JSON into the served CMS document before computing the content version. When unset, the served document stays unchanged (five starter items plus `colour_generic_002`).
+- Add `tools/gen_rewards.py` to generate a Rewards import JSON from a local Switch 11.6.1 cosmetics options bundle.
+
 ## v0.4.1 — 2026-12-14
 
 - Handle termination during service restarts. The HTTP frontend drains requests and the round server closes its UDP transport on termination.

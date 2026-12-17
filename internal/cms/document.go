@@ -102,22 +102,28 @@ func authored() map[string][]row {
 }
 
 var (
-	once    sync.Once
+	mu      sync.RWMutex
+	built   bool
 	body    []byte
 	version string
-	ids     = map[[2]string]bool{}
+	ids     map[[2]string]bool
+	catalog []CatalogItem
 )
 
-func build() {
+func buildLocked() {
+	if built {
+		return
+	}
 	doc := map[string]any{}
 	for _, k := range tables {
 		doc[k] = []row{}
 	}
+	nextIDs := map[[2]string]bool{}
 	for k, rows := range authored() {
 		doc[k] = rows
 		for _, r := range rows {
 			if id, ok := r["id"].(string); ok && id != "" {
-				ids[[2]string{k, id}] = true
+				nextIDs[[2]string{k, id}] = true
 			}
 		}
 	}
@@ -128,16 +134,42 @@ func build() {
 	version = "openpak-" + hex.EncodeToString(sum[:6])
 	doc["_meta"] = map[string]any{"_content_version": version}
 	body, _ = json.Marshal(doc)
+	ids = nextIDs
+	built = true
+}
+
+func ensureBuilt() {
+	mu.RLock()
+	ok := built
+	mu.RUnlock()
+	if ok {
+		return
+	}
+	mu.Lock()
+	buildLocked()
+	mu.Unlock()
 }
 
 // Document is the serialised content document.
-func Document() []byte { once.Do(build); return body }
+func Document() []byte {
+	ensureBuilt()
+	mu.RLock()
+	defer mu.RUnlock()
+	return body
+}
 
 // Version is the content version the login answer and the document's _meta carry.
-func Version() string { once.Do(build); return version }
+func Version() string {
+	ensureBuilt()
+	mu.RLock()
+	defer mu.RUnlock()
+	return version
+}
 
 // HasRow reports whether the served document defines a content reference.
 func HasRow(table, id string) bool {
-	once.Do(build)
+	ensureBuilt()
+	mu.RLock()
+	defer mu.RUnlock()
 	return ids[[2]string{table, id}]
 }

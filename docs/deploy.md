@@ -51,6 +51,7 @@ out and never count.
 | `EOS_INTERNAL_URL`, `EOS_INTERNAL_KEY` | `catapultd` | eosd health listener (`http://openpak-eos:22621`) and its internal key (eos >= v0.5.0) |
 | `REWARDS_EVENTS_URL`, `REWARDS_EVENTS_KEY` | both | rewards (bridge `http://openpak-rewards:20180`); unset: no events or wallet |
 | `FALL_GUYS_REWARDS_STORE` | `catapultd` | Store ID for classic and Symphony offers. Leave unset to disable shop and loadout integration. |
+| `FALL_GUYS_REWARDS_CATALOG_FILE` | `catapultd` | Optional path to a Rewards import JSON file (`{"items":[...]}`) produced from the matching Switch build by `tools/gen_rewards.py`. When set, `catapultd` appends its deliverable `colour`, `pattern`, `faceplate`, `upper`, and `lower` entries (plus `rare`, `epic`, and `legendary` rarities) to the served CMS document before computing the content version. Unset keeps the built-in 5 starter items and Caramel (`colour_generic_002`). |
 | `REWARDS_SESSION_MIN` | `roundd` | optional, default 3m |
 
 For Switch 11.6.1, use nx-shop v0.5.7 or later. Import

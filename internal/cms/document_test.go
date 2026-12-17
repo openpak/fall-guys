@@ -2,6 +2,8 @@ package cms
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -67,6 +69,91 @@ func TestReferencesResolve(t *testing.T) {
 	for _, c := range checks {
 		if !ids(c.table)[c.id] {
 			t.Errorf("%s has no row %q", c.table, c.id)
+		}
+	}
+}
+
+func TestLoadCatalog(t *testing.T) {
+	t.Cleanup(resetCatalog)
+	baseVer := Version()
+	if HasRow("costumes_upper", "top_test_01") {
+		t.Fatal("unexpected pre-existing test upper")
+	}
+
+	raw := `{
+		"catalog_rev": "switch-11.6.1",
+		"items": [
+			{"slot": "upper", "game_ref": "top_test_01", "name": "Test Top", "origin": "store", "rarity": "rare", "deliverable": true, "price": 200},
+			{"slot": "upper", "game_ref": "top_test_01", "name": "Duplicate Top", "origin": "store", "rarity": "rare", "deliverable": true, "price": 200},
+			{"slot": "lower", "game_ref": "bottom_test_01", "name": "Test Bottom", "origin": "store", "rarity": "unknown", "deliverable": true, "price": 200},
+			{"slot": "pattern", "game_ref": "pattern_undeliv", "name": "Skip Me", "origin": "store", "rarity": "common", "deliverable": false, "price": 80},
+			{"slot": "emote", "game_ref": "emote_skip", "name": "Skip Slot", "origin": "store", "rarity": "common", "deliverable": true, "price": 100},
+			{"slot": "faceplate", "game_ref": "face_zero", "name": "Zero Price", "origin": "store", "rarity": "common", "deliverable": true, "price": 0},
+			{"slot": "faceplate", "game_ref": "face_base_02", "name": "Base Face", "origin": "base", "rarity": "common", "deliverable": true},
+			{"slot": "colour", "game_ref": "colour_generic_002", "name": "Caramel Dup", "origin": "store", "rarity": "common", "deliverable": true, "price": 30}
+		]
+	}`
+	p := filepath.Join(t.TempDir(), "catalog.json")
+	if err := os.WriteFile(p, []byte(raw), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := LoadCatalog(p); err != nil {
+		t.Fatalf("LoadCatalog: %v", err)
+	}
+	if Version() == baseVer {
+		t.Fatal("expected content version to change after LoadCatalog")
+	}
+	for _, want := range [][2]string{
+		{"costumes_upper", "top_test_01"},
+		{"rewards", "top_test_01"},
+		{"sym_store_bundles", BundleID("top_test_01")},
+		{"localised_strings", "op_top_test_01"},
+		{"costumes_lower", "bottom_test_01"},
+		{"costumes_faceplates", "face_base_02"},
+		{"rarities", "rare"},
+		{"rarities", "epic"},
+		{"rarities", "legendary"},
+	} {
+		if !HasRow(want[0], want[1]) {
+			t.Errorf("missing expected row %s/%s", want[0], want[1])
+		}
+	}
+	for _, drop := range [][2]string{
+		{"costumes_patterns", "pattern_undeliv"},
+		{"costumes_faceplates", "face_zero"},
+		{"rewards", "face_base_02"},
+		{"sym_store_bundles", BundleID("face_base_02")},
+		{"rewards", "emote_skip"},
+	} {
+		if HasRow(drop[0], drop[1]) {
+			t.Errorf("unexpected row %s/%s", drop[0], drop[1])
+		}
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(Document(), &doc); err != nil {
+		t.Fatal(err)
+	}
+	// Ensure duplicates (top_test_01 and Caramel) were not added twice.
+	countID := func(table, id string) int {
+		n := 0
+		for _, r := range doc[table].([]any) {
+			if r.(map[string]any)["id"] == id {
+				n++
+			}
+		}
+		return n
+	}
+	if got := countID("costumes_upper", "top_test_01"); got != 1 {
+		t.Errorf("top_test_01 count = %d, want 1", got)
+	}
+	if got := countID("sym_store_bundles", BundleID(CaramelID)); got != 1 {
+		t.Errorf("caramel bundle count = %d, want 1", got)
+	}
+	// Invalid rarity falls back to common.
+	for _, r := range doc["costumes_lower"].([]any) {
+		m := r.(map[string]any)
+		if m["id"] == "bottom_test_01" && m["rarity"] != "common" {
+			t.Errorf("bottom_test_01 rarity = %v, want common", m["rarity"])
 		}
 	}
 }

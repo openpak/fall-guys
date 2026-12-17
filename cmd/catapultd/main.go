@@ -23,6 +23,11 @@ import (
 )
 
 func main() {
+	if path := os.Getenv("FALL_GUYS_REWARDS_CATALOG_FILE"); path != "" {
+		if err := cms.LoadCatalog(path); err != nil {
+			log.Fatalf("rewards catalog: %v", err)
+		}
+	}
 	listeners := newHTTPGroup()
 	defer listeners.stop()
 	addr := envOr("CATAPULT_ADDR", ":23530")
